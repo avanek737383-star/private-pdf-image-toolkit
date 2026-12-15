@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Private PDF &amp; Image Toolkit</title>
+<style>
+:root{--bg:#0f1420;--card:#1a2233;--text:#eef2f8;--muted:#9fb0c7;--accent:#4da3ff;--ok:#3ecf8e;--err:#ff6b6b;--border:#2b3852}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+/* Right padding clears the Service Launcher's Awake / ✕ overlay when embedded. */
+header{padding:14px 148px 10px 16px;border-bottom:1px solid var(--border)}
+header h1{font-size:19px;margin:0}
+header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+main{max-width:720px;margin:0 auto;padding:14px 14px 40px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;padding:12px 4px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--muted);font:inherit;font-weight:650;cursor:pointer}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 4px}
+.card p{color:var(--muted);font-size:13.5px;margin:0 0 12px}
+label{display:block;font-size:13.5px;color:var(--muted);margin:10px 0 4px}
+input[type=text],input[type=number],select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--border);background:#121a2a;color:var(--text);font:inherit}
+input[type=file]{width:100%;padding:12px;border:1.5px dashed var(--border);border-radius:12px;background:#121a2a;color:var(--text)}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.check{display:flex;align-items:center;gap:9px;color:var(--text);font-size:15px;margin-top:14px}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+.go{width:100%;margin-top:16px;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.go:disabled{opacity:.45;cursor:wait}
+#status{display:none;border-radius:12px;padding:13px 15px;margin-bottom:14px;font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+#status.busy{display:block;background:#16283f;border:1px solid var(--accent)}
+#status.ok{display:block;background:#12312a;border:1px solid var(--ok)}
+#status.err{display:block;background:#3a1a1a;border:1px solid var(--err)}
+.bar{height:8px;border-radius:99px;background:#0b101c;margin-top:9px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+#ocrOut{display:none}
+#ocrText{width:100%;min-height:180px;padding:12px;border-radius:10px;border:1px solid var(--border);background:#121a2a;color:var(--text);font:14px/1.5 ui-monospace,monospace}
+.privacy{color:var(--muted);font-size:13px;text-align:center;padding:4px 10px}
+section{display:none}section.on{display:block}
+</style>
+</head>
+<body>
+<header>
+  <h1>🗂️ PDF &amp; Image Toolkit</h1>
+  <p>Private — runs on your NUC, files deleted right after processing · v<span id="ver">1.0.0</span></p>
+</header>
+<main>
+  <div class="tabs" role="tablist">
+    <button data-tab="pdf" class="on">📄 PDF</button>
+    <button data-tab="img">🖼️ Images</button>
+    <button data-tab="ocr">🔤 OCR</button>
+  </div>
+  <div id="status"></div>
+
+  <section id="tab-pdf" class="on">
+    <div class="card">
+      <h2>PDF tool</h2>
+      <p>Merge, extract pages, split, rotate, or compress. Limit: 50&nbsp;MB per request, 200 pages.</p>
+      <label for="pdfTool">What do you want to do?</label>
+      <select id="pdfTool">
+        <option value="pdf-merge">Merge PDFs (pick 2+)</option>
+        <option value="pdf-extract">Extract pages</option>
+        <option value="pdf-split">Split into single pages (zip)</option>
+        <option value="pdf-rotate">Rotate pages</option>
+        <option value="pdf-compress">Compress</option>
+      </select>
+      <label for="pdfFiles">PDF file(s)</label>
+      <input type="file" id="pdfFiles" accept="application/pdf,.pdf" multiple>
+      <div id="pdfPagesWrap" style="display:none">
+        <label for="pdfPages">Pages (blank = all) — e.g. 1-3, 5, 8-</label>
+        <input type="text" id="pdfPages" inputmode="text" placeholder="all pages">
+      </div>
+      <div id="pdfAngleWrap" style="display:none">
+        <label for="pdfAngle">Rotate by</label>
+        <select id="pdfAngle"><option>90</option><option>180</option><option>270</option></select>
+      </div>
+      <div id="pdfModeWrap" style="display:none">
+        <label for="pdfMode">Compression</label>
+        <select id="pdfMode">
+          <option value="lossless">Lossless (keeps text &amp; quality)</option>
+          <option value="strong">Strong — re-render as images (text no longer selectable)</option>
+        </select>
+      </div>
+      <button class="go" id="pdfGo">Process PDF</button>
+    </div>
+  </section>
+
+  <section id="tab-img">
+    <div class="card">
+      <h2>Convert / resize / strip EXIF</h2>
+      <p>HEIC, PNG, JPG, WebP and more, in or out. Multiple files come back as a zip. Limit: 50&nbsp;MB per request, 20 files.</p>
+      <label for="imgFiles">Image file(s)</label>
+      <input type="file" id="imgFiles" accept="image/*,.heic,.heif" multiple>
+      <div class="row">
+        <div><label for="imgFmt">Convert to</label>
+          <select id="imgFmt"><option value="jpg">JPG</option><option value="png">PNG</option><option value="webp">WebP</option><option value="heic">HEIC</option></select></div>
+        <div><label for="imgQuality">Quality (JPG/WebP/HEIC)</label>
+          <input type="number" id="imgQuality" value="85" min="10" max="100"></div>
+      </div>
+      <label for="imgMax">Max width/height in px (blank = keep size, shrink only)</label>
+      <input type="number" id="imgMax" placeholder="e.g. 1600" min="16">
+      <label class="check"><input type="checkbox" id="imgStrip" checked> Strip EXIF / GPS / metadata</label>
+      <button class="go" id="imgGo">Process image(s)</button>
+    </div>
+  </section>
+
+  <section id="tab-ocr">
+    <div class="card">
+      <h2>OCR — image or PDF to text</h2>
+      <p>Local tesseract on the NUC, <strong>English only</strong>. Printed text works well; handwriting usually doesn't. PDFs: up to 20 pages.</p>
+      <label for="ocrFile">Image or PDF</label>
+      <input type="file" id="ocrFile" accept="image/*,.heic,.heif,application/pdf,.pdf">
+      <button class="go" id="ocrGo">Extract text</button>
+      <div id="ocrOut">
+        <label for="ocrText">Extracted text</label>
+        <textarea id="ocrText" readonly></textarea>
+        <div class="row">
+          <div><button class="go" id="ocrCopy">Copy text</button></div>
+          <div><button class="go" id="ocrDl">Download .txt</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p class="privacy">🔒 Nothing leaves your tailnet. Uploads are processed in a temp folder on the NUC and deleted as soon as your download is ready — no copies kept, no third-party services.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id), status=$('status');
+fetch('version.json').then(r=>r.json()).then(v=>$('ver').textContent=v.version).catch(()=>{});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='tab-'+b.dataset.tab));
+});
+function syncPdf(){
+  const t=$('pdfTool').value;
+  $('pdfPagesWrap').style.display=(t==='pdf-extract'||t==='pdf-rotate')?'block':'none';
+  $('pdfAngleWrap').style.display=t==='pdf-rotate'?'block':'none';
+  $('pdfModeWrap').style.display=t==='pdf-compress'?'block':'none';
+  $('pdfFiles').multiple=(t==='pdf-merge');
+}
+$('pdfTool').onchange=syncPdf; syncPdf();
+
+function show(kind,msg){status.className=kind;status.textContent=msg;status.scrollIntoView({behavior:'smooth',block:'nearest'});}
+function busy(btn,label){
+  btn.disabled=true; const old=btn.textContent; btn.textContent='Working…';
+  status.className='busy'; status.innerHTML='';
+  const span=document.createElement('span'); span.textContent=label;
+  const bar=document.createElement('div'); bar.className='bar'; bar.innerHTML='<i></i>';
+  status.append(span,bar);
+  return {progress(p){bar.firstChild.style.width=p+'%'; if(p>=100)span.textContent='Uploaded — processing on the NUC…';},
+          done(){btn.disabled=false;btn.textContent=old;}};
+}
+function send(btn,form,label,onOk){
+  const ui=busy(btn,label), xhr=new XMLHttpRequest();
+  xhr.open('POST','api/process');
+  xhr.upload.onprogress=e=>{if(e.lengthComputable)ui.progress(Math.round(100*e.loaded/e.total));};
+  xhr.onerror=()=>{ui.done();show('err','❌ Network error — is the NUC reachable on your tailnet?');};
+  xhr.onload=()=>{
+    ui.done();
+    const ct=xhr.getResponseHeader('Content-Type')||'';
+    if(xhr.status!==200){
+      let msg='❌ Failed (HTTP '+xhr.status+').';
+      try{msg='❌ '+JSON.parse(xhr.responseText).error;}catch(e){}
+      return show('err',msg);
+    }
+    onOk(xhr,ct);
+  };
+  xhr.send(form);
+}
+function downloadBlob(blob,name){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function fileResult(xhr){
+  const name=xhr.getResponseHeader('X-Toolkit-Filename')||'result';
+  const note=xhr.getResponseHeader('X-Toolkit-Note')||'Done.';
+  downloadBlob(new Blob([xhr.response]),name);
+  show('ok','✅ '+note+'\nDownloaded: '+name);
+}
+function needFiles(input,min,what){
+  if(input.files.length<min){show('err','❌ Choose '+what+' first.');return false;}
+  let total=0; for(const f of input.files)total+=f.size;
+  if(total>50*1024*1024){show('err','❌ Those files total '+(total/1048576).toFixed(1)+' MB — the limit is 50 MB per request.');return false;}
+  return true;
+}
+$('pdfGo').onclick=()=>{
+  const t=$('pdfTool').value;
+  if(!needFiles($('pdfFiles'),t==='pdf-merge'?2:1,t==='pdf-merge'?'at least two PDFs':'a PDF'))return;
+  const f=new FormData(); f.append('tool',t);
+  for(const file of $('pdfFiles').files)f.append('files',file);
+  f.append('pages',$('pdfPages').value); f.append('angle',$('pdfAngle').value); f.append('mode',$('pdfMode').value);
+  const xhrSend=send; // binary response
+  const ui=busy($('pdfGo'),'Uploading to the NUC…'), xhr=new XMLHttpRequest();
+  xhr.open('POST','api/process'); xhr.responseType='arraybuffer';
+  xhr.upload.onprogress=e=>{if(e.lengthComputable)ui.progress(Math.round(100*e.loaded/e.total));};
+  xhr.onerror=()=>{ui.done();show('err','❌ Network error — is the NUC reachable on your tailnet?');};
+  xhr.onload=()=>{ui.done();
+    if(xhr.status!==200){let m='❌ Failed.';try{m='❌ '+JSON.parse(new TextDecoder().decode(xhr.response)).error;}catch(e){}return show('err',m);}
+    fileResult(xhr);};
+  xhr.send(f);
+};
+$('imgGo').onclick=()=>{
+  if(!needFiles($('imgFiles'),1,'at least one image'))return;
+  const f=new FormData(); f.append('tool','image');
+  for(const file of $('imgFiles').files)f.append('files',file);
+  f.append('format',$('imgFmt').value); f.append('quality',$('imgQuality').value);
+  f.append('max_dim',$('imgMax').value); f.append('strip',$('imgStrip').checked?'1':'0');
+  const ui=busy($('imgGo'),'Uploading to the NUC…'), xhr=new XMLHttpRequest();
+  xhr.open('POST','api/process'); xhr.responseType='arraybuffer';
+  xhr.upload.onprogress=e=>{if(e.lengthComputable)ui.progress(Math.round(100*e.loaded/e.total));};
+  xhr.onerror=()=>{ui.done();show('err','❌ Network error — is the NUC reachable on your tailnet?');};
+  xhr.onload=()=>{ui.done();
+    if(xhr.status!==200){let m='❌ Failed.';try{m='❌ '+JSON.parse(new TextDecoder().decode(xhr.response)).error;}catch(e){}return show('err',m);}
+    fileResult(xhr);};
+  xhr.send(f);
+};
+let ocrName='ocr.txt';
+$('ocrGo').onclick=()=>{
+  if(!needFiles($('ocrFile'),1,'an image or PDF'))return;
+  const f=new FormData(); f.append('tool','ocr'); f.append('files',$('ocrFile').files[0]);
+  send($('ocrGo'),f,'Uploading — OCR can take a few seconds per page…',xhr=>{
+    const r=JSON.parse(xhr.responseText);
+    $('ocrText').value=r.text; ocrName=r.filename; $('ocrOut').style.display='block';
+    show('ok','✅ '+r.note);
+  });
+};
+$('ocrCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('ocrText').value);show('ok','✅ Copied to clipboard.');}catch(e){$('ocrText').select();show('ok','Text selected — copy it manually.');}};
+$('ocrDl').onclick=()=>downloadBlob(new Blob([$('ocrText').value],{type:'text/plain'}),ocrName);
+</script>
+</body>
+</html>

@@ -5,7 +5,7 @@ NUC and is reachable only over the tailnet. It replaces the sketchy
 "upload your document to some website" converters: files are processed
 locally and deleted as soon as the result is ready.
 
-- **URL:** https://nucwol3-ssd.taile72a68.ts.net:8486/ (tailnet only, via Tailscale Serve)
+- **URL:** https://nucwol3-ssd.taile72a68.ts.net:8493/ (tailnet only, via Tailscale Serve)
 - **Version:** see `VERSION` (also served at `/version.json`)
 - **Stack:** Python 3 stdlib HTTP server + [pypdf](https://pypdf.readthedocs.io)
   (in `.venv`), ImageMagick 7 (HEIC/WebP delegates), poppler (`pdftoppm`),
@@ -41,7 +41,7 @@ locally and deleted as soon as the result is ready.
 Uploads are written to a per-request temp directory on the NUC, processed,
 and deleted before the response completes. Results stream straight back to
 the browser. Nothing is stored, logged (filenames included), or sent to any
-third party. The server binds `127.0.0.1:8486`; Tailscale Serve exposes it
+third party. The server binds `127.0.0.1:8493`; Tailscale Serve exposes it
 as HTTPS on the tailnet only.
 
 ## Run / deploy
@@ -49,8 +49,8 @@ as HTTPS on the tailnet only.
 ```sh
 cd ~/private-pdf-image-toolkit
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python server.py            # http://127.0.0.1:8486
-tailscale serve --bg --https=8486 http://127.0.0.1:8486
+.venv/bin/python server.py            # http://127.0.0.1:8493
+tailscale serve --bg --https=8493 http://127.0.0.1:8493
 ```
 
 Persistent service (OpenRC, Alpine): `private-pdf-image-toolkit.initd` in
@@ -67,7 +67,7 @@ in this directory.
 ## Tests
 
 ```sh
-.venv/bin/python tests/test_toolkit.py            # against :8486
+.venv/bin/python tests/test_toolkit.py            # against :8493
 ```
 
 Generates its own sample PDFs/images (including a real HEIC file and an OCR

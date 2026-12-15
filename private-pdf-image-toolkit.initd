@@ -1,6 +1,6 @@
 #!/sbin/openrc-run
 name="Private PDF & Image Toolkit"
-description="Local-only PDF/image conversion and OCR over Tailscale HTTPS (port 8486)"
+description="Local-only PDF/image conversion and OCR over Tailscale HTTPS (port 8493)"
 command="/home/avanek/private-pdf-image-toolkit/.venv/bin/python"
 command_args="-u /home/avanek/private-pdf-image-toolkit/server.py"
 command_user="avanek:avanek"

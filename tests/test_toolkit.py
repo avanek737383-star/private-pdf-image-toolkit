@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end tests against a running toolkit server (default :8486).
+"""End-to-end tests against a running toolkit server (default :8493).
 
 Generates its own sample files: text PDFs built by hand, images via
 ImageMagick (including a real HEIC round-trip), and an OCR image with
@@ -15,7 +15,7 @@ import uuid
 import zipfile
 from pathlib import Path
 
-BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8486"
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8493"
 FAILURES = []
 
 

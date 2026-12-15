@@ -1,6 +1,6 @@
 # Private PDF & Image Toolkit
 
-A small, private, mobile-friendly web toolkit that runs entirely on Andrew's
+A private, mobile-first web toolkit (v2.0.0 redesign: hero header clear of the Service Launcher overlay, tool-picker tiles, tap/drag dropzones with removable/reorderable file lists and a 50 MB meter, segmented controls, sticky action bar with live summary, progress + elapsed time, download-again result card) that runs entirely on Andrew's
 NUC and is reachable only over the tailnet. It replaces the sketchy
 "upload your document to some website" converters: files are processed
 locally and deleted as soon as the result is ready.

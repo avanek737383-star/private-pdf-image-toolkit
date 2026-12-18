@@ -83,3 +83,5 @@ including error cases.
 - Animated images convert using their first frame only.
 
 - v2.0.1 (Dec 15, 2026): page is its own momentum scroll container (`overflow-y:auto` + `-webkit-overflow-scrolling:touch` + `overscroll-behavior:contain`), so it scrolls inside the Service Launcher's fixed viewer frame on iOS (same fix as Subscription Tracker v1.0.1).
+
+- v2.0.2 (Dec 17, 2026): routes on parsed path, ignoring query strings; the launcher cache-buster ?_fresh=<ts> 404d the page (fleet sweep).

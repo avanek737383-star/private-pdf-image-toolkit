@@ -8,6 +8,7 @@ response finishes. Nothing is sent to any third party.
 """
 import io
 import json
+from urllib.parse import urlparse
 import os
 import re
 import shutil
@@ -364,20 +365,20 @@ class Handler(BaseHTTPRequestHandler):
         self._send(code, json.dumps(obj).encode(), "application/json")
 
     def do_GET(self):
-        if self.path in ("/", "/index.html"):
+        if urlparse(self.path).path in ("/", "/index.html"):
             page = (ROOT / "index.html").read_bytes()
             self._send(200, page, "text/html; charset=utf-8")
-        elif self.path == "/health":
+        elif urlparse(self.path).path == "/health":
             self._json(200, {"ok": True, "version": VERSION,
                              "tools": {t: bool(shutil.which(t)) for t in
                                        ("magick", "tesseract", "pdftoppm")}})
-        elif self.path == "/version.json":
+        elif urlparse(self.path).path == "/version.json":
             self._json(200, {"name": "Private PDF & Image Toolkit", "version": VERSION})
         else:
             self._json(404, {"error": "Not found."})
 
     def do_POST(self):
-        if self.path != "/api/process":
+        if urlparse(self.path).path != "/api/process":
             return self._json(404, {"error": "Not found."})
         try:
             length = int(self.headers.get("Content-Length") or 0)
